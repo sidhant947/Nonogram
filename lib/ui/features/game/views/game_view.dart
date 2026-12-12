@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
@@ -138,7 +138,7 @@ class _GameViewState extends ConsumerState<GameView> {
                               minScale: 0.8,
                               maxScale: 4.0,
                               boundaryMargin: const EdgeInsets.all(40.0),
-                              clipBehavior: Clip.none,
+                              clipBehavior: Clip.hardEdge,
                               panEnabled: ref.watch(progressRepositoryProvider).singleModeEnabled || _pointerCount >= 2,
                               child: Center(
                                 child: Padding(
@@ -665,53 +665,43 @@ class _GameViewState extends ConsumerState<GameView> {
                     SizedBox(
                       width: cellSize,
                       height: cellSize,
-                      child: singleMode
-                          ? GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _handleCellTap(r, c, state, vm),
-                              onLongPress: (!ref.read(progressRepositoryProvider).cycleModeEnabled &&
-                                      ref.read(progressRepositoryProvider).longPressToCrossEnabled)
-                                  ? () => _handleCellLongPress(r, c, state, vm)
-                                  : null,
-                              child: Container(
-                                margin: const EdgeInsets.all(1.0),
-                                decoration: BoxDecoration(
-                                  color: _getCellColor(r, c, state),
-                                  borderRadius: BorderRadius.circular(
-                                    size > 8 ? 4 : 6,
-                                  ),
-                                  border: Border.all(
-                                    color: state.hintCell == (r * size + c)
-                                        ? AppColors.gold
-                                        : AppColors.border,
-                                    width: state.hintCell == (r * size + c) ? 2.5 : 1,
-                                  ),
-                                ),
-                                child: _buildCellContent(
-                                  _getDisplayCellState(r, c, state),
-                                  cellSize,
-                                ),
-                              ),
-                            )
-                          : Container(
-                              margin: const EdgeInsets.all(1.0),
-                              decoration: BoxDecoration(
-                                color: _getCellColor(r, c, state),
-                                borderRadius: BorderRadius.circular(
-                                  size > 8 ? 4 : 6,
-                                ),
-                                border: Border.all(
-                                  color: state.hintCell == (r * size + c)
-                                      ? AppColors.gold
-                                      : AppColors.border,
-                                  width: state.hintCell == (r * size + c) ? 2.5 : 1,
-                                ),
-                              ),
-                              child: _buildCellContent(
-                                _getDisplayCellState(r, c, state),
-                                cellSize,
-                              ),
+                      child: () {
+                        final isHint = state.hintCell == (r * size + c);
+                        final cell = Container(
+                          margin: const EdgeInsets.all(1.0),
+                          decoration: BoxDecoration(
+                            color: _getCellColor(r, c, state),
+                            borderRadius: BorderRadius.circular(
+                              size > 8 ? 4 : 6,
                             ),
+                            border: Border.all(
+                              color: isHint
+                                  ? AppColors.gold
+                                  : Color.lerp(
+                                      AppColors.border,
+                                      AppColors.subtext,
+                                      0.45,
+                                    )!,
+                              width: isHint ? 2.5 : 1.2,
+                            ),
+                          ),
+                          child: _buildCellContent(
+                            _getDisplayCellState(r, c, state),
+                            cellSize,
+                          ),
+                        );
+                        return singleMode
+                            ? GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _handleCellTap(r, c, state, vm),
+                                onLongPress: (!ref.read(progressRepositoryProvider).cycleModeEnabled &&
+                                        ref.read(progressRepositoryProvider).longPressToCrossEnabled)
+                                    ? () => _handleCellLongPress(r, c, state, vm)
+                                    : null,
+                                child: cell,
+                              )
+                            : cell;
+                      }(),
                     ),
                 ],
               ),
